@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -18,6 +18,7 @@ import { STATUS_LABEL, STATUS_ORDER, ZAR } from "@/lib/format";
 import { MenuItemEditor, type EditableItem } from "@/components/MenuItemEditor";
 import { SiteImagesEditor } from "@/components/SiteImagesEditor";
 import { enableAdminPush } from "@/lib/push";
+import { startAlarm, stopAlarm, unlockAudio } from "@/lib/order-alarm";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
@@ -34,6 +35,11 @@ function Admin() {
   const removeAdmin = useServerFn(adminRemoveAdminEmail);
   const savePushToken = useServerFn(registerAdminPushToken);
   const [alertsBusy, setAlertsBusy] = useState(false);
+  // Live order alerts: sound must be switched on with a tap, then rings until silenced.
+  const [armed, setArmed] = useState(false);
+  const [newOrders, setNewOrders] = useState<string[]>([]);
+  const [live, setLive] = useState<"connecting" | "live" | "offline">("connecting");
+  const knownOrderIds = useRef<Set<string> | null>(null);
 
   const turnOnAlerts = async () => {
     setAlertsBusy(true);
@@ -67,7 +73,11 @@ function Admin() {
     queryKey: ["admin-orders"],
     queryFn: () => listOrders({}),
     enabled: admin.data?.isAdmin === true,
-    refetchInterval: 20000,
+    // Realtime pushes new orders instantly; polling is the safety net if it drops.
+    refetchInterval: live === "live" ? 30000 : 5000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   const menu = useQuery({
     queryKey: ["admin-menu"],
@@ -109,6 +119,89 @@ function Admin() {
     queryFn: () => listAdmins({}),
     enabled: admin.data?.isAdmin === true,
   });
+
+  // Instant updates: refetch the moment an order is inserted or changed.
+  useEffect(() => {
+    if (admin.data?.isAdmin !== true) return;
+    const channel = supabase
+      .channel("admin-orders")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      })
+      .subscribe((state) => {
+        if (state === "SUBSCRIBED") {
+          setLive("live");
+          qc.invalidateQueries({ queryKey: ["admin-orders"] });
+        } else if (state === "CONNECTING" || state === "JOINING") setLive("connecting");
+        else setLive("offline");
+      });
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [admin.data?.isAdmin, qc]);
+
+  // Ring when an order shows up that this screen has not seen yet.
+  useEffect(() => {
+    const list = orders.data;
+    if (!list) return;
+    if (knownOrderIds.current === null) {
+      knownOrderIds.current = new Set(list.map((o) => o.id));
+      return;
+    }
+    const seen = knownOrderIds.current;
+    const fresh = list.filter((o) => !seen.has(o.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((o) => seen.add(o.id));
+    setNewOrders((prev) => [...fresh.map((o) => o.order_number), ...prev]);
+    startAlarm();
+  }, [orders.data]);
+
+  // Show the count in the browser tab so a background tab is noticeable.
+  useEffect(() => {
+    const base = "Hotboxx Admin";
+    document.title = newOrders.length > 0 ? `(${newOrders.length}) NEW ORDER — ${base}` : base;
+  }, [newOrders.length]);
+
+  // Keep the screen awake while taking orders.
+  useEffect(() => {
+    if (!armed) return;
+    type Lock = { release: () => Promise<void> };
+    const wake = (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<Lock> } })
+      .wakeLock;
+    if (!wake) return;
+    let lock: Lock | null = null;
+    const acquire = async () => {
+      try {
+        lock = await wake.request("screen");
+      } catch {
+        /* denied or unsupported — the alarm still works */
+      }
+    };
+    void acquire();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void acquire();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [armed]);
+
+  useEffect(() => () => stopAlarm(), []);
+
+  const startTakingOrders = () => {
+    if (unlockAudio()) {
+      setArmed(true);
+      toast.success("Sound is on. New orders will ring until you tap silence.");
+    } else {
+      toast.error("This browser can't play the order alarm");
+    }
+  };
+  const silenceAlarm = () => {
+    stopAlarm();
+    setNewOrders([]);
+  };
 
   if (admin.isLoading) return <p className="p-10 text-center text-muted-foreground">Loading…</p>;
 
@@ -155,6 +248,39 @@ function Admin() {
           </button>
         </div>
       </div>
+
+      {!armed && (
+        <div className="mt-5 rounded-2xl border border-accent bg-card p-4">
+          <p className="text-sm font-bold">Sound is off on this device</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Tap once when you open for the day so new orders ring. Keep this screen open and plugged in.
+          </p>
+          <button
+            onClick={startTakingOrders}
+            className="mt-3 rounded-full flame-bg px-5 py-2.5 text-sm font-bold text-primary-foreground"
+          >
+            Start taking orders
+          </button>
+        </div>
+      )}
+
+      {newOrders.length > 0 && (
+        <button
+          onClick={silenceAlarm}
+          className="mt-5 w-full animate-pulse rounded-2xl flame-bg px-4 py-4 text-left text-primary-foreground"
+        >
+          <span className="block font-display text-2xl">NEW ORDER {newOrders.join(", ")}</span>
+          <span className="block text-xs font-bold uppercase tracking-wide">Tap to silence</span>
+        </button>
+      )}
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        {live === "live"
+          ? "● Live: new orders appear instantly"
+          : live === "connecting"
+            ? "○ Connecting…"
+            : "○ Live link lost, checking every 5 seconds"}
+      </p>
 
       <div className="mt-5 flex gap-2">
         {(["orders", "menu", "images", "admins"] as const).map((t) => (

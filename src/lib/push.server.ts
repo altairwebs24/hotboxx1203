@@ -25,31 +25,40 @@ export async function notifyAdminsOfPaidOrder(input: {
 
     const body = `${input.storeName ? `${input.storeName} — ` : ""}R${input.total.toFixed(2)} paid`;
 
-    for (const row of tokens) {
-      const res = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${lovableKey}`,
-          "X-Connection-Api-Key": connectionKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: row.token,
-            notification: { title: `New paid order ${input.orderNumber}`, body },
-            data: { path: "/admin", orderNumber: input.orderNumber },
+    await Promise.allSettled(
+      tokens.map(async (row) => {
+        const res = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${lovableKey}`,
+            "X-Connection-Api-Key": connectionKey,
+            "Content-Type": "application/json",
           },
-        }),
-      });
+          body: JSON.stringify({
+            message: {
+              token: row.token,
+              notification: { title: `New paid order ${input.orderNumber}`, body },
+              data: { path: "/admin", orderNumber: input.orderNumber },
+              // Deliver immediately instead of waiting for the device to wake up.
+              android: { priority: "HIGH" },
+              webpush: {
+                headers: { Urgency: "high", TTL: "600" },
+                notification: { requireInteraction: true },
+              },
+            },
+          }),
+        });
 
-      if (!res.ok) {
-        const text = await res.text();
-        console.error(`[push] send failed [${res.status}]: ${text}`);
-        if (res.status === 404 || res.status === 400) {
-          await supabaseAdmin.from("admin_push_tokens").delete().eq("id", row.id);
+        if (!res.ok) {
+          const text = await res.text();
+          console.error(`[push] send failed [${res.status}]: ${text}`);
+          // Only drop tokens FCM says are dead, never because of a bad request body.
+          if (res.status === 404 || /UNREGISTERED|registration token/i.test(text)) {
+            await supabaseAdmin.from("admin_push_tokens").delete().eq("id", row.id);
+          }
         }
-      }
-    }
+      }),
+    );
   } catch (err) {
     console.error("[push] admin alert failed", err);
   }

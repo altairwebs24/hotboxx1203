@@ -94,15 +94,30 @@ export async function confirmYocoPayment(orderNumber: string) {
   const checkout = (await res.json()) as YocoCheckout;
   const paid = checkout.status === "completed" || checkout.status === "succeeded";
 
-  await supabaseAdmin
-    .from("orders")
-    .update({
-      payment_status: paid ? "paid" : "unpaid",
-      ...(paid && order.status === "pending" ? { status: "confirmed" } : {}),
-    })
-    .eq("id", order.id);
-
+  // Flip to "paid" only once. The customer's return page and the Yoco webhook can both land here,
+  // so only the call that actually changes the row sends the shop alert.
+  let justPaid = false;
   if (paid) {
+    const { data: flipped, error: flipError } = await supabaseAdmin
+      .from("orders")
+      .update({
+        payment_status: "paid",
+        ...(order.status === "pending" ? { status: "confirmed" } : {}),
+      })
+      .eq("id", order.id)
+      .neq("payment_status", "paid")
+      .select("id");
+    if (flipError) throw new Error(flipError.message);
+    justPaid = (flipped?.length ?? 0) > 0;
+  } else {
+    await supabaseAdmin
+      .from("orders")
+      .update({ payment_status: "unpaid" })
+      .eq("id", order.id)
+      .neq("payment_status", "paid");
+  }
+
+  if (justPaid) {
     const { data: withStore } = await supabaseAdmin
       .from("orders")
       .select("stores(name, area)")
