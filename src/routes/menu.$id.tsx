@@ -12,12 +12,12 @@ import { ZAR } from "@/lib/format";
 export const Route = createFileRoute("/menu/$id")({
   head: () => ({
     meta: [
-      { title: "Menu item | Hotboxx" },
+      { title: "Hotboxx Menu Item | Photos, Ingredients & Price" },
       {
         name: "description",
         content: "See photos, ingredients and the price of this Hotboxx menu item before you order.",
       },
-      { property: "og:title", content: "Menu item | Hotboxx" },
+      { property: "og:title", content: "Hotboxx Menu Item | Photos & Details" },
       { property: "og:description", content: "Photos, details and price for this Hotboxx meal." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

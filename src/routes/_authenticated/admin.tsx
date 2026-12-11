@@ -21,6 +21,16 @@ import { enableAdminPush } from "@/lib/push";
 import { startAlarm, stopAlarm, unlockAudio } from "@/lib/order-alarm";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Hotboxx Admin | Orders & Menu Management" },
+      { name: "description", content: "Manage Hotboxx orders, menu prices, availability and store alerts." },
+      { property: "og:title", content: "Hotboxx Admin | Orders & Menu Management" },
+      { property: "og:description", content: "Manage Hotboxx orders, menu prices and availability." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Admin,
 });
 
@@ -132,8 +142,7 @@ function Admin() {
         if (state === "SUBSCRIBED") {
           setLive("live");
           qc.invalidateQueries({ queryKey: ["admin-orders"] });
-        } else if (state === "CONNECTING" || state === "JOINING") setLive("connecting");
-        else setLive("offline");
+        } else setLive("offline");
       });
     return () => {
       void supabase.removeChannel(channel);

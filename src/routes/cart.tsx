@@ -7,10 +7,12 @@ import { DrinkUpsell } from "@/components/DrinkUpsell";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "Your Cart | Hotboxx" },
-      { name: "description", content: "Review your Hotboxx order before checkout." },
-      { property: "og:title", content: "Your Cart | Hotboxx" },
-      { property: "og:description", content: "Review your Hotboxx order before checkout." },
+      { title: "Hotboxx Cart | Review Your Kotas, Burgers & Drinks" },
+      { name: "description", content: "Check quantities, add a drink and review your Hotboxx cart before choosing a store and checking out." },
+      { property: "og:title", content: "Hotboxx Cart | Review Your Order" },
+      { property: "og:description", content: "Check your Hotboxx items and quantities before checkout." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CartPage,

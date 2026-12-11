@@ -18,6 +18,7 @@ import { Route as PaymentReturnRouteImport } from './routes/payment-return'
 import { Route as RefreshmentsRouteImport } from './routes/refreshments'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiYocoWebhookRouteImport } from './routes/api.yoco-webhook'
 import { Route as MenuIndexRouteImport } from './routes/menu.index'
 import { Route as MenuIdRouteImport } from './routes/menu.$id'
 
@@ -65,6 +66,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiYocoWebhookRoute = ApiYocoWebhookRouteImport.update({
+  id: '/api/yoco-webhook',
+  path: '/api/yoco-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MenuIndexRoute = MenuIndexRouteImport.update({
   id: '/menu/',
   path: '/menu/',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/refreshments': typeof RefreshmentsRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/yoco-webhook': typeof ApiYocoWebhookRoute
   '/menu/$id': typeof MenuIdRoute
   '/menu/': typeof MenuIndexRoute
 }
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/refreshments': typeof RefreshmentsRoute
   '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/yoco-webhook': typeof ApiYocoWebhookRoute
   '/menu/$id': typeof MenuIdRoute
   '/menu': typeof MenuIndexRoute
 }
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/refreshments': typeof RefreshmentsRoute
   '/track': typeof TrackRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/api/yoco-webhook': typeof ApiYocoWebhookRoute
   '/menu/$id': typeof MenuIdRoute
   '/menu/': typeof MenuIndexRoute
 }
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/refreshments'
     | '/track'
     | '/admin'
+    | '/api/yoco-webhook'
     | '/menu/$id'
     | '/menu/'
   fileRoutesByTo: FileRoutesByTo
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/refreshments'
     | '/track'
     | '/admin'
+    | '/api/yoco-webhook'
     | '/menu/$id'
     | '/menu'
   id:
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/refreshments'
     | '/track'
     | '/_authenticated/admin'
+    | '/api/yoco-webhook'
     | '/menu/$id'
     | '/menu/'
   fileRoutesById: FileRoutesById
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   PaymentReturnRoute: typeof PaymentReturnRoute
   RefreshmentsRoute: typeof RefreshmentsRoute
   TrackRoute: typeof TrackRoute
+  ApiYocoWebhookRoute: typeof ApiYocoWebhookRoute
   MenuIdRoute: typeof MenuIdRoute
   MenuIndexRoute: typeof MenuIndexRoute
 }
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/yoco-webhook': {
+      id: '/api/yoco-webhook'
+      path: '/api/yoco-webhook'
+      fullPath: '/api/yoco-webhook'
+      preLoaderRoute: typeof ApiYocoWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/menu/': {
       id: '/menu/'
       path: '/menu'
@@ -269,6 +289,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentReturnRoute: PaymentReturnRoute,
   RefreshmentsRoute: RefreshmentsRoute,
   TrackRoute: TrackRoute,
+  ApiYocoWebhookRoute: ApiYocoWebhookRoute,
   MenuIdRoute: MenuIdRoute,
   MenuIndexRoute: MenuIndexRoute,
 }

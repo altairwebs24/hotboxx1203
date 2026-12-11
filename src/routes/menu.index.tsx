@@ -19,8 +19,10 @@ export const Route = createFileRoute("/menu/")({
         content:
           "Browse the full Hotboxx menu: kotas from R20, burgers, sandwiches, wings and nugget combos. Add to cart and order online.",
       },
-      { property: "og:title", content: "Menu | Hotboxx" },
+      { property: "og:title", content: "Hotboxx Full Menu | Kotas, Burgers & Combos" },
       { property: "og:description", content: "Kotas, burgers, sandwiches, wings and nugget combos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: MenuPage,

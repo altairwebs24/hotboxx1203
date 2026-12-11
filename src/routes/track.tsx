@@ -15,6 +15,8 @@ export const Route = createFileRoute("/track")({
       },
       { property: "og:title", content: "Track Your Order | Hotboxx" },
       { property: "og:description", content: "Live status for your Hotboxx order." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Track,

@@ -23,6 +23,8 @@ export const Route = createFileRoute("/payment-return")({
       { name: "description", content: "See whether your Hotboxx card payment went through." },
       { property: "og:title", content: "Payment result | Hotboxx" },
       { property: "og:description", content: "Your Hotboxx card payment result and order number." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PaymentReturn,

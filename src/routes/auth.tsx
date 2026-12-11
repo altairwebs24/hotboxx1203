@@ -7,10 +7,12 @@ import { useAuth } from "@/hooks/useAuth";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign In | Hotboxx Admin & Customers" },
+      { title: "Sign In or Create Account | Hotboxx" },
       { name: "description", content: "Sign in or create a Hotboxx account to manage orders." },
-      { property: "og:title", content: "Sign In | Hotboxx" },
+      { property: "og:title", content: "Sign In or Create Account | Hotboxx" },
       { property: "og:description", content: "Sign in to your Hotboxx account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

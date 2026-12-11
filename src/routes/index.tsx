@@ -14,17 +14,19 @@ import { ZAR, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@/lib/format";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Hotboxx | Order Kotas, Burgers & Combos Online" },
+      { title: "Hotboxx Matsulu | Order Kotas, Burgers & Combos" },
       {
         name: "description",
         content:
           "Hotboxx — the right choice. Order kotas, burgers, sandwiches, wings and nugget combos. Collection or R50 delivery around Matsulu.",
       },
-      { property: "og:title", content: "Hotboxx | Order Kotas, Burgers & Combos Online" },
+      { property: "og:title", content: "Hotboxx Matsulu | Order Kotas, Burgers & Combos" },
       {
         property: "og:description",
         content: "Hotboxx — the right choice. Order kotas, burgers, sandwiches, wings and nugget combos. Collection or R50 delivery around Matsulu.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Home,

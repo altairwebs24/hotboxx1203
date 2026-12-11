@@ -22,6 +22,8 @@ export const Route = createFileRoute("/checkout")({
       },
       { property: "og:title", content: "Checkout | Hotboxx" },
       { property: "og:description", content: "Get your Hotboxx order number and pay on WhatsApp." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Checkout,
